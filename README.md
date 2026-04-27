@@ -300,7 +300,7 @@ PawPal+ includes multiple reliability checks so the AI can be evaluated, not jus
 ---
 
 ## Presentation and Portfolio
-![First Video about the Agentic AI] (https://www.loom.com/share/177ab40f2b9c44e0ac49ddd65b876d14)
+![First Video about the Agentic AI] (https://www.loom.com/share/aeb4601b371d4b509b611c7404281da2)
 
 ![Second Video about the Chatbot] (https://www.loom.com/share/3d1d8352cc324f35b6abcf1313886e10)
 
