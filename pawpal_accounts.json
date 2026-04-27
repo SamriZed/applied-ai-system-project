@@ -1,0 +1,294 @@
+{
+  "accounts": {
+    "Jordan": {
+      "owner_name": "Samrawit",
+      "available_time_per_day": 90,
+      "pets": [
+        {
+          "name": "Mochi",
+          "pet_type": "dog",
+          "age": 0,
+          "tasks": [
+            {
+              "name": "Morning walk",
+              "duration": 20,
+              "priority": "HIGH",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": "morning",
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            },
+            {
+              "name": "mm",
+              "duration": 12,
+              "priority": "LOW",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": null,
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            },
+            {
+              "name": "mn",
+              "duration": 21,
+              "priority": "HIGH",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": null,
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            },
+            {
+              "name": "mns",
+              "duration": 21,
+              "priority": "LOW",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": null,
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            },
+            {
+              "name": "mnss",
+              "duration": 21,
+              "priority": "MEDIUM",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": null,
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            },
+            {
+              "name": "mnss",
+              "duration": 21,
+              "priority": "MEDIUM",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": null,
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            },
+            {
+              "name": "Morning walk",
+              "duration": 20,
+              "priority": "HIGH",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": "morning",
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            },
+            {
+              "name": "Morning wa",
+              "duration": 20,
+              "priority": "MEDIUM",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": "morning",
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            },
+            {
+              "name": "Mornin",
+              "duration": 30,
+              "priority": "MEDIUM",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": null,
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            }
+          ]
+        },
+        {
+          "name": "Moc",
+          "pet_type": "cat",
+          "age": 0,
+          "tasks": [
+            {
+              "name": "Morning walk",
+              "duration": 20,
+              "priority": "MEDIUM",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": "morning",
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            },
+            {
+              "name": "breakfast",
+              "duration": 10,
+              "priority": "HIGH",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": "morning",
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            }
+          ]
+        }
+      ],
+      "selected_pet_name": "Moc",
+      "busy_windows": [
+        [
+          "09:00",
+          "17:00"
+        ]
+      ],
+      "ai_notes": "I wake up at 7Am and need to finish tasks by 8:30."
+    },
+    "Samrawit": {
+      "owner_name": "Jordan",
+      "available_time_per_day": 480,
+      "pets": [
+        {
+          "name": "Tena",
+          "pet_type": "dog",
+          "age": 0,
+          "tasks": [
+            {
+              "name": "Morning walk",
+              "duration": 20,
+              "priority": "MEDIUM",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": "morning",
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            },
+            {
+              "name": "Morning walk",
+              "duration": 20,
+              "priority": "MEDIUM",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": "morning",
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            },
+            {
+              "name": "Breakfast",
+              "duration": 10,
+              "priority": "HIGH",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": "morning",
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            }
+          ]
+        },
+        {
+          "name": "Hazel",
+          "pet_type": "cat",
+          "age": 0,
+          "tasks": [
+            {
+              "name": "Morning walk",
+              "duration": 20,
+              "priority": "HIGH",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": "morning",
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            },
+            {
+              "name": "Breakfast",
+              "duration": 10,
+              "priority": "HIGH",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": "morning",
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            },
+            {
+              "name": "play",
+              "duration": 10,
+              "priority": "LOW",
+              "category": "general",
+              "is_recurring": false,
+              "frequency": null,
+              "preferred_time_window": null,
+              "must_follow_task": null,
+              "min_interval_after": 0,
+              "is_completed": false,
+              "completion_date": null,
+              "due_date": null
+            }
+          ]
+        }
+      ],
+      "selected_pet_name": "Hazel",
+      "busy_windows": [],
+      "ai_notes": ""
+    }
+  },
+  "active_account": "Jordan"
+}

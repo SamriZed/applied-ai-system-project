@@ -268,11 +268,15 @@ class DailySchedule:
         scheduler = Scheduler()
         self.available_timeblocks = scheduler.generate_daily_timeblocks(self.owner, self.date)
         tasks = self.pet.get_tasks()
-        
+
         if tasks:
             prioritized = scheduler.prioritize_tasks(tasks)
-            task_assignments = scheduler.fit_tasks_in_timeblocks(prioritized, self.available_timeblocks)
-            
+            task_assignments = scheduler.fit_tasks_in_timeblocks(
+                prioritized,
+                self.available_timeblocks,
+                max_minutes=self.owner.available_time_per_day,
+            )
+
             for task, timeblock in task_assignments.items():
                 if timeblock:
                     self.add_scheduled_task(task, timeblock)
@@ -286,21 +290,31 @@ class DailySchedule:
             self.task_to_timeblock[task] = timeblock
     
     def explain_schedule(self) -> str:
-        """Generate human-readable explanation of why tasks were scheduled as they are"""
+        """Generate human-readable explanation of why tasks were scheduled as they are, with AM/PM time blocks"""
+        import sys
+        def fmt(t):
+            if hasattr(t, 'strftime'):
+                if sys.platform == 'win32':
+                    return t.strftime('%#I:%M %p')
+                else:
+                    return t.strftime('%-I:%M %p')
+            return str(t)
         explanation = f"Daily Schedule for {self.pet.name} on {self.date.strftime('%Y-%m-%d')}\n"
         explanation += f"Owner: {self.owner.name} | Available Time: {self.owner.available_time_per_day} minutes\n\n"
         explanation += f"Scheduled Tasks ({len(self.scheduled_tasks)}):\n"
-        
         for task in self.scheduled_tasks:
             if task in self.task_to_timeblock:
                 tb = self.task_to_timeblock[task]
-                explanation += f"  - {task.name}: {tb.start_time}-{tb.end_time} ({task.duration} min) [Priority: {task.priority.value}]\n"
-        
+                start = fmt(tb.start_time)
+                # Calculate end time as start + duration
+                start_dt = datetime.combine(self.date, tb.start_time)
+                end_dt = start_dt + timedelta(minutes=task.duration)
+                end = fmt(end_dt.time())
+                explanation += f"  - {task.name}: {start}-{end} ({task.duration} min) [Priority: {task.priority.value}]\n"
         if self.unscheduled_tasks:
             explanation += f"\nUnscheduled Tasks ({len(self.unscheduled_tasks)}) - Could not fit:\n"
             for task in self.unscheduled_tasks:
                 explanation += f"  - {task.name} ({task.duration} min)\n"
-        
         return explanation
     
     def get_schedule_summary(self) -> Dict:
@@ -323,6 +337,7 @@ class Scheduler:
     
     def generate_daily_timeblocks(self, owner: Owner, date: datetime) -> List[TimeBlock]:
         """Convert owner's preferred timeblocks into actual day's timeblocks"""
+        _ = date
         if owner.preferred_timeblocks:
             # Create fresh copies of preferred timeblocks for this schedule
             return [TimeBlock(start_time=tb.start_time, end_time=tb.end_time) for tb in owner.preferred_timeblocks]
@@ -346,6 +361,7 @@ class Scheduler:
     
     def optimize_multi_pet_schedule(self, owner: Owner, date: datetime) -> Dict[str, DailySchedule]:
         """Create coordinated schedules for all pets, fairly allocating owner's available time"""
+        _ = date
         schedules = {}  # Key: pet name, Value: DailySchedule
         total_time_used = 0
         
@@ -379,9 +395,18 @@ class Scheduler:
     
     def prioritize_tasks(self, tasks: List[Task]) -> List[Task]:
         """Sort tasks by priority and constraints, respecting task dependencies"""
-        # First, sort by priority (HIGH > MEDIUM > LOW) and duration (longer first)
+        # Sort by time window first (morning → afternoon → evening → unspecified),
+        # then by priority, so morning tasks always claim morning slots.
         priority_order = {Priority.HIGH: 0, Priority.MEDIUM: 1, Priority.LOW: 2}
-        base_sorted = sorted(tasks, key=lambda t: (priority_order[t.priority], -t.duration))
+        time_window_order = {"morning": 0, "afternoon": 1, "evening": 2, None: 3}
+        base_sorted = sorted(
+            tasks,
+            key=lambda t: (
+                time_window_order.get(t.preferred_time_window, 3),
+                priority_order[t.priority],
+                -t.duration,
+            ),
+        )
         
         # Enforce task dependencies: tasks with must_follow_task go  after their dependencies
         ordered_tasks = []
@@ -411,21 +436,38 @@ class Scheduler:
         return ordered_tasks
     
     def fit_tasks_in_timeblocks(
-        self, tasks: List[Task], timeblocks: List[TimeBlock]
+        self, tasks: List[Task], timeblocks: List[TimeBlock], max_minutes: Optional[float] = None
     ) -> Dict[Task, Optional[TimeBlock]]:
-        """Assign tasks to timeblocks based on availability"""
+        """Assign tasks to timeblocks, stopping once max_minutes is reached."""
         assignments = {}
-        available_blocks = [tb for tb in timeblocks]  # copy list
-        
+        available_blocks = sorted(timeblocks, key=lambda tb: tb.start_time)
+        total_scheduled = 0
+
         for task in tasks:
+            if max_minutes is not None and total_scheduled + task.duration > max_minutes:
+                assignments[task] = None
+                continue
+
             best_block = self._find_best_timeblock(task, available_blocks)
             if best_block:
                 assignments[task] = best_block
-                best_block.task = task  # assign task to block
-                available_blocks.remove(best_block)  # remove from available
+                best_block.task = task
+                available_blocks.remove(best_block)
+                total_scheduled += task.duration
+
+                remaining_minutes = best_block.get_duration() - task.duration
+                if remaining_minutes > 0:
+                    task_start_minutes = best_block.start_time.hour * 60 + best_block.start_time.minute
+                    task_end_minutes = task_start_minutes + task.duration
+                    remainder_block = TimeBlock(
+                        start_time=time(task_end_minutes // 60, task_end_minutes % 60),
+                        end_time=best_block.end_time,
+                    )
+                    available_blocks.append(remainder_block)
+                    available_blocks.sort(key=lambda tb: tb.start_time)
             else:
                 assignments[task] = None
-        
+
         return assignments
     
     def _validate_schedule_feasibility(self, tasks: List[Task], available_minutes: float) -> bool:
@@ -464,24 +506,31 @@ class Scheduler:
         return priority_score[task.priority]
     
     def _find_best_timeblock(self, task: Task, timeblocks: List[TimeBlock]) -> Optional[TimeBlock]:
-        """Find the best timeblock for a given task"""
+        """Find the best timeblock for a given task.
+        Tasks with a preferred_time_window are only placed in a matching block —
+        no fallback to wrong-window slots, so morning tasks never land at 5 PM."""
+        window_check = {
+            "morning":   lambda h: 6 <= h < 12,
+            "afternoon": lambda h: 12 <= h < 17,
+            "evening":   lambda h: 17 <= h < 21,
+        }
         for block in timeblocks:
-            if task.can_fit_in_timeblock(block) and not block.has_task():
-                # Prefer timeblock matching task's preferred window if specified
-                if task.preferred_time_window:
-                    hour = block.start_time.hour
-                    if (task.preferred_time_window == "morning" and 6 <= hour < 12) or \
-                       (task.preferred_time_window == "afternoon" and 12 <= hour < 17) or \
-                       (task.preferred_time_window == "evening" and 17 <= hour < 21):
-                        return block
-                else:
+            if not task.can_fit_in_timeblock(block) or block.has_task():
+                continue
+            if task.preferred_time_window:
+                check = window_check.get(task.preferred_time_window)
+                if check and check(block.start_time.hour):
                     return block
-        
-        # If no preferred time match, return any available block
-        for block in timeblocks:
-            if task.can_fit_in_timeblock(block) and not block.has_task():
+            else:
                 return block
-        
+
+        # Tasks with no time preference fall back to any available block.
+        # Tasks with a preference that found no match stay unscheduled (return None).
+        if not task.preferred_time_window:
+            for block in timeblocks:
+                if task.can_fit_in_timeblock(block) and not block.has_task():
+                    return block
+
         return None
     
     def sort_tasks_by_time(self, tasks: List[Task]) -> List[Task]:
@@ -590,8 +639,6 @@ class Scheduler:
     ) -> Dict[str, List[str]]:
         """Lightweight conflict detection: returns warnings, never crashes."""
         try:
-            from collections import defaultdict
-            from itertools import combinations
             conflicts = defaultdict(list)
 
             # Precompute lookups
@@ -642,27 +689,53 @@ class Scheduler:
                         f"Too many tasks preferred for {window} ({total} min total)"
                     )
 
-            # --- 5. Overlapping scheduled tasks ---
+            # --- 5. Overlapping scheduled tasks (cross-pet only) ---
             if task_to_timeblock:
-                scheduled = [
-                    (task, pet_lookup.get(task, "?"), tb.start_time, tb.end_time)
-                    for task, tb in task_to_timeblock.items()
-                    if tb is not None
-                ]
+                scheduled = []
+                for task, tb in task_to_timeblock.items():
+                    if tb is None:
+                        continue
+                    start_min = tb.start_time.hour * 60 + tb.start_time.minute
+                    end_min = start_min + task.duration
+                    actual_end = time(end_min // 60 % 24, end_min % 60)
+                    pet_name = pet_lookup.get(task, "?") if pet_lookup else "?"
+                    scheduled.append((task, pet_name, tb.start_time, actual_end))
 
                 for (t1, pet1, s1, e1), (t2, pet2, s2, e2) in combinations(scheduled, 2):
-                    if s1 < e2 and s2 < e1:
+                    if pet1 != pet2 and s1 < e2 and s2 < e1:
+                        fmt = lambda t: t.strftime("%I:%M %p").lstrip("0")
                         conflicts["overlapping_tasks"].append(
-                            f"Task '{t1.name}' (pet: {pet1}, {s1}-{e1}) overlaps with "
-                            f"'{t2.name}' (pet: {pet2}, {s2}-{e2})"
+                            f"'{t1.name}' ({pet1}: {fmt(s1)}–{fmt(e1)}) overlaps "
+                            f"'{t2.name}' ({pet2}: {fmt(s2)}–{fmt(e2)})"
                         )
 
             # Return only non-empty categories
             return {k: v for k, v in conflicts.items() if v}
 
-        except Exception as e:
-            return {"warning": [f"Conflict detection failed: {str(e)}"]}
+        except (ValueError, TypeError, AttributeError, KeyError) as error:
+            return {"warning": [f"Conflict detection failed: {str(error)}"]}
     
+    def get_cross_pet_conflicts(self, pet_schedules: Dict[str, 'DailySchedule']) -> List[Dict]:
+        """Return structured overlap pairs across different pets for richer UI suggestions."""
+        entries = []
+        for pet_name, sched in pet_schedules.items():
+            for task, tb in sched.task_to_timeblock.items():
+                if tb is None:
+                    continue
+                start_min = tb.start_time.hour * 60 + tb.start_time.minute
+                end_min = start_min + task.duration
+                actual_end = time(end_min // 60 % 24, end_min % 60)
+                entries.append((task, pet_name, tb.start_time, actual_end))
+
+        conflicts = []
+        for (t1, p1, s1, e1), (t2, p2, s2, e2) in combinations(entries, 2):
+            if p1 != p2 and s1 < e2 and s2 < e1:
+                conflicts.append({
+                    "task1": t1, "pet1": p1, "start1": s1, "end1": e1,
+                    "task2": t2, "pet2": p2, "start2": s2, "end2": e2,
+                })
+        return conflicts
+
     def get_conflict_summary(self, tasks: List[Task]) -> str:
         """Get human-readable conflict summary"""
         conflicts = self.detect_conflicts(tasks)
