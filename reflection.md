@@ -1,4 +1,4 @@
-## AI Isn't Just About What Works — It's About What's Responsible
+## Reflection
 
 ### Limitations and Biases in the System
 
